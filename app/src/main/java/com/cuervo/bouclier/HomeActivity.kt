@@ -119,70 +119,60 @@ class HomeActivity : Activity() {
         val root = FrameLayout(this)
         root.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.argb(170, 4, 20, 12), Color.argb(70, 4, 20, 12), Color.argb(230, 4, 20, 12))
+            intArrayOf(Color.argb(120, 0, 0, 0), Color.argb(50, 0, 0, 0), Color.argb(170, 0, 0, 0))
         )
 
-        // ---------- Accueil ----------
+        // ---------- Accueil (style Samsung, sombre) ----------
         homeContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(28), dp(40), dp(28), dp(20))
+            setPadding(dp(26), dp(30), dp(26), dp(16))
         }
-        greeting = label("", 15f, Color.argb(220, 255, 255, 255), F.medium)
-        clock = label("", 84f, Color.WHITE, android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)).apply {
-            setLineSpacing(0f, 0.9f)
-            setOnLongClickListener { askPinThenShowHidden(); true }
-        }
-        date = label("", 17f, Color.argb(230, 255, 255, 255), F.regular)
-        shieldChip = label("", 13f, Color.WHITE, F.medium).apply {
-            setPadding(dp(14), dp(9), dp(16), dp(9))
-            compoundDrawablePadding = dp(8)
-            setOnClickListener { startActivity(Intent(this@HomeActivity, MainActivity::class.java)) }
-            pressEffect()
-        }
-        // Marque racines.ia
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setOnClickListener { logo.intro() }
         }
         logo = PetalLogo(this)
-        brand.addView(logo, LinearLayout.LayoutParams(dp(40), dp(40)))
-        val brandText = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
-        }
-        brandText.addView(label("racines.ia", 19f, Color.WHITE, F.black).apply { letterSpacing = 0.01f })
-        brandText.addView(label("Moderniser le système éducatif.", 11f, RC.MUTED, F.regular))
-        brand.addView(brandText)
-        homeContent.addView(brand, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(34) })
-        homeContent.addView(greeting)
-        homeContent.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
-        homeContent.addView(date)
-        homeContent.addView(shieldChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18) })
-        homeContent.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+        brand.addView(logo, LinearLayout.LayoutParams(dp(22), dp(22)))
+        brand.addView(label("racines.ia", 14f, Color.WHITE, F.black).apply { setPadding(dp(8), 0, 0, 0) })
+        homeContent.addView(brand)
 
-        val handle = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(8), 0, dp(14))
-            setOnClickListener { openDrawer(false) }
-            addView(View(this@HomeActivity).apply {
-                background = rounded(RC.YELLOW, dpf(99f))
-            }, LinearLayout.LayoutParams(dp(36), dp(4)))
-            addView(label("Applications", 12f, Color.argb(200, 255, 255, 255), F.medium).apply {
-                setPadding(0, dp(8), 0, 0)
-                letterSpacing = 0.08f
-            })
+        clock = label("", 76f, Color.WHITE, F.medium).apply {
+            letterSpacing = -0.02f
+            setShadowLayer(dpf(6f), 0f, dpf(1f), Color.argb(90, 0, 0, 0))
+            setOnLongClickListener { askPinThenShowHidden(); true }
         }
-        homeContent.addView(handle, LinearLayout.LayoutParams(-1, -2))
+        homeContent.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(26) })
+        date = label("", 16f, Color.argb(235, 255, 255, 255), F.medium).apply {
+            setShadowLayer(dpf(4f), 0f, dpf(1f), Color.argb(90, 0, 0, 0))
+        }
+        homeContent.addView(date)
+        greeting = label("", 14f, Color.argb(200, 255, 255, 255), F.regular).apply { setPadding(0, dp(2), 0, 0) }
+        homeContent.addView(greeting)
+        shieldChip = label("", 13f, Color.WHITE, F.medium).apply {
+            setPadding(dp(14), dp(9), dp(16), dp(9))
+            compoundDrawablePadding = dp(8)
+            setOnClickListener { startActivity(Intent(this@HomeActivity, MainActivity::class.java)) }
+            pressEffect()
+        }
+        homeContent.addView(shieldChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(16) })
+        homeContent.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
 
         dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(12), dp(10), dp(12))
-            background = rounded(Color.argb(160, 14, 36, 26), dpf(30f), Color.argb(70, 140, 203, 62), dp(1))
         }
         homeContent.addView(dock, LinearLayout.LayoutParams(-1, -2))
+
+        val handle = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(16), 0, dp(4))
+            setOnClickListener { openDrawer(false) }
+            addView(View(this@HomeActivity).apply {
+                background = rounded(Color.argb(200, 255, 255, 255), dpf(99f))
+            }, LinearLayout.LayoutParams(dp(34), dp(4)))
+        }
+        homeContent.addView(handle, LinearLayout.LayoutParams(-1, -2))
         root.addView(homeContent, FrameLayout.LayoutParams(-1, -1))
 
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
@@ -194,64 +184,50 @@ class HomeActivity : Activity() {
         })
         homeContent.setOnTouchListener { _, e -> detector.onTouchEvent(e); true }
 
-        // ---------- Menu des applications ----------
+        // ---------- Menu des applications (comme Samsung) ----------
         drawer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.argb(248, 6, 21, 14))
-            setPadding(dp(18), dp(22), dp(18), 0)
+            setBackgroundColor(Color.argb(244, 14, 16, 20))
             visibility = View.GONE
             isClickable = true
         }
+        val drawerFrame = FrameLayout(this)
+        val drawerCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), 0)
+        }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.BOTTOM
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, 0, 0)
         }
-        drawerTitle = label("Applications", 26f, C.TEXT, F.black)
-        drawerCount = label("", 13f, RC.MUTED, F.regular).apply { setPadding(dp(10), 0, 0, dp(5)) }
+        drawerTitle = label("", 22f, Color.WHITE, F.black)
+        drawerCount = label("", 13f, Color.argb(150, 255, 255, 255), F.regular).apply { setPadding(dp(10), 0, 0, 0) }
         header.addView(drawerTitle)
         header.addView(drawerCount, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("Fermer", 13f, RC.YELLOW, F.medium).apply {
-            setPadding(dp(12), dp(8), dp(4), dp(8))
-            setOnClickListener { closeDrawer() }
-        })
-        drawer.addView(header, LinearLayout.LayoutParams(-1, -2))
-
-        search = EditText(this).apply {
-            hint = "Rechercher"
-            setHintTextColor(RC.MUTED)
-            setTextColor(C.TEXT)
-            textSize = 15f
-            typeface = F.regular
-            setSingleLine(true)
-            background = rounded(RC.SURFACE, dpf(999f), RC.STROKE, dp(1))
-            setPadding(dp(20), 0, dp(20), 0)
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: Editable?) {
-                    query = s?.toString()?.trim() ?: ""
-                    refreshDrawer(false)
-                }
-            })
+        val more = label("\u22EE", 26f, Color.WHITE, F.black).apply {
+            gravity = Gravity.CENTER
+            setOnClickListener { showDrawerMenu(this) }
         }
-        drawer.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(16); bottomMargin = dp(10) })
+        header.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
+        drawerCol.addView(header, LinearLayout.LayoutParams(-1, -2))
 
         val gridFrame = FrameLayout(this)
         grid = GridView(this).apply {
             numColumns = 4
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
-            verticalSpacing = dp(14)
+            verticalSpacing = dp(20)
             selector = ColorDrawable(0)
             isVerticalScrollBarEnabled = false
             clipToPadding = false
-            setPadding(0, dp(8), 0, dp(40))
+            setPadding(0, dp(14), 0, dp(120))
             adapter = this@HomeActivity.adapter
             layoutAnimation = LayoutAnimationController(AnimationSet(true).apply {
                 addAnimation(AlphaAnimation(0f, 1f))
-                addAnimation(TranslateAnimation(0f, 0f, dpf(18f), 0f))
-                duration = 320
+                addAnimation(TranslateAnimation(0f, 0f, dpf(16f), 0f))
+                duration = 300
                 interpolator = DecelerateInterpolator(2f)
-            }, 0.05f)
+            }, 0.04f)
         }
         val closeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
@@ -263,15 +239,71 @@ class HomeActivity : Activity() {
         })
         grid.setOnTouchListener { _, e -> closeDetector.onTouchEvent(e); false }
         gridFrame.addView(grid, FrameLayout.LayoutParams(-1, -1))
-        emptyDrawer = label("", 14f, RC.MUTED, F.regular).apply {
+        emptyDrawer = label("", 14f, Color.argb(170, 255, 255, 255), F.regular).apply {
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(48), dp(24), 0)
             visibility = View.GONE
         }
         gridFrame.addView(emptyDrawer, FrameLayout.LayoutParams(-1, -2))
-        drawer.addView(gridFrame, LinearLayout.LayoutParams(-1, 0, 1f))
+        drawerCol.addView(gridFrame, LinearLayout.LayoutParams(-1, 0, 1f))
+        drawerFrame.addView(drawerCol, FrameLayout.LayoutParams(-1, -1))
+
+        // Barre de recherche flottante en bas (comme Samsung)
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), 0, dp(20), 0)
+            background = rounded(Color.argb(250, 42, 45, 51), dpf(999f), Color.argb(30, 255, 255, 255), dp(1))
+            elevation = dpf(8f)
+        }
+        pill.addView(ImageView(this).apply { setImageResource(R.drawable.ic_search) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        search = EditText(this).apply {
+            hint = "Rechercher"
+            setHintTextColor(Color.argb(190, 220, 225, 232))
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            typeface = F.medium
+            setSingleLine(true)
+            background = null
+            setPadding(dp(12), 0, 0, 0)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    query = s?.toString()?.trim() ?: ""
+                    refreshDrawer(false)
+                }
+            })
+        }
+        pill.addView(search, LinearLayout.LayoutParams(0, -1, 1f))
+        drawerFrame.addView(pill, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM).apply {
+            leftMargin = dp(36); rightMargin = dp(36); bottomMargin = dp(22)
+        })
+        drawer.addView(drawerFrame, LinearLayout.LayoutParams(-1, -1))
         root.addView(drawer, FrameLayout.LayoutParams(-1, -1))
         return root
+    }
+
+    private fun showDrawerMenu(anchor: View) {
+        val style = LPrefs.iconStyle(this)
+        val m = PopupMenu(this, anchor)
+        m.menu.add(0, 1, 0, if (hiddenMode) "Toutes les applications" else "Apps cachées")
+        m.menu.add(0, 2, 1, if (style == IconTheme.DESSIN) "Icônes en couleur" else "Icônes en dessin")
+        m.menu.add(0, 3, 2, "Bouclier (internet)")
+        m.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> if (hiddenMode) openDrawer(false) else askPinThenShowHidden()
+                2 -> {
+                    LPrefs.setIconStyle(this, if (style == IconTheme.DESSIN) IconTheme.COULEUR else IconTheme.DESSIN)
+                    IconTheme.clear()
+                    buildDock()
+                    adapter.notifyDataSetChanged()
+                }
+                3 -> startActivity(Intent(this, MainActivity::class.java))
+            }
+            true
+        }
+        m.show()
     }
 
     private fun label(s: String, size: Float, color: Int, tf: android.graphics.Typeface): TextView =
@@ -330,21 +362,22 @@ class HomeActivity : Activity() {
         dock.removeAllViews()
         val favs = LPrefs.favorites(this).mapNotNull { k -> apps.firstOrNull { it.key == k } }
         if (favs.isEmpty()) {
-            dock.addView(label("Appui long sur une app pour l'ajouter ici", 13f, Color.argb(200, 255, 255, 255), F.regular).apply {
+            dock.addView(label("Appui long sur une app pour l'ajouter ici", 13f, Color.argb(210, 255, 255, 255), F.regular).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(14), 0, dp(14))
             }, LinearLayout.LayoutParams(-1, -2))
             return
         }
+        val blocked = Prefs.blocked(this)
         for (a in favs) {
             val frame = FrameLayout(this)
-            val icon = ImageView(this).apply { setImageDrawable(a.icon) }
-            frame.addView(icon, FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER))
-            if (Prefs.blocked(this).contains(a.pkg)) frame.addView(blockedDot(), FrameLayout.LayoutParams(dp(12), dp(12), Gravity.TOP or Gravity.END))
+            val icon = ImageView(this).apply { setImageDrawable(IconTheme.get(this@HomeActivity, a, dp(58))) }
+            frame.addView(icon, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER))
+            if (blocked.contains(a.pkg)) frame.addView(blockedDot(), FrameLayout.LayoutParams(dp(13), dp(13), Gravity.TOP or Gravity.END))
             frame.setOnClickListener { launch(a) }
             frame.setOnLongClickListener { showMenu(frame, a); true }
             frame.pressEffect()
-            dock.addView(frame, LinearLayout.LayoutParams(0, dp(58), 1f))
+            dock.addView(frame, LinearLayout.LayoutParams(0, dp(64), 1f))
         }
     }
 
@@ -352,7 +385,7 @@ class HomeActivity : Activity() {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(C.DANGER)
-            setStroke(dp(2), RC.DEEP)
+            setStroke(dp(2), Color.rgb(14, 16, 20))
         }
     }
 
@@ -363,7 +396,7 @@ class HomeActivity : Activity() {
         drawerOpen = true
         search.setText("")
         query = ""
-        drawerTitle.text = if (hidden) "Apps cachées" else "Applications"
+        drawerTitle.text = if (hidden) "Apps cachées" else ""
         refreshDrawer(true)
         drawer.visibility = View.VISIBLE
         drawer.alpha = 0f
@@ -401,7 +434,7 @@ class HomeActivity : Activity() {
         }
         adapter.notifyDataSetChanged()
         if (animate) grid.scheduleLayoutAnimation()
-        drawerCount.text = "${drawerItems.size}"
+        drawerCount.text = if (hiddenMode) "${drawerItems.size}" else ""
         if (drawerItems.isEmpty() && apps.isNotEmpty()) {
             emptyDrawer.text = when {
                 q.isNotEmpty() -> "Aucune app ne correspond à « $query »"
@@ -600,11 +633,11 @@ class HomeActivity : Activity() {
                 }
                 val frame = FrameLayout(this@HomeActivity)
                 val icon = ImageView(this@HomeActivity)
-                frame.addView(icon, FrameLayout.LayoutParams(dp(54), dp(54)))
+                frame.addView(icon, FrameLayout.LayoutParams(dp(60), dp(60)))
                 val dot = blockedDot()
                 frame.addView(dot, FrameLayout.LayoutParams(dp(13), dp(13), Gravity.TOP or Gravity.END))
-                view.addView(frame, LinearLayout.LayoutParams(dp(56), dp(56)))
-                val name = label("", 12f, C.TEXT, F.regular).apply {
+                view.addView(frame, LinearLayout.LayoutParams(dp(62), dp(62)))
+                val name = label("", 13f, Color.WHITE, F.medium).apply {
                     gravity = Gravity.CENTER
                     setSingleLine(true)
                     ellipsize = TextUtils.TruncateAt.END
@@ -619,7 +652,7 @@ class HomeActivity : Activity() {
                 cell = view.tag as Cell
             }
             val a = drawerItems[position]
-            cell.icon.setImageDrawable(a.icon)
+            cell.icon.setImageDrawable(IconTheme.get(this@HomeActivity, a, dp(60)))
             cell.name.text = a.label
             cell.dot.visibility = if (Prefs.blocked(this@HomeActivity).contains(a.pkg)) View.VISIBLE else View.GONE
             view.setOnClickListener { launch(a) }

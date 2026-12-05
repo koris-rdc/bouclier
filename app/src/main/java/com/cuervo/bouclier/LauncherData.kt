@@ -43,6 +43,9 @@ object LPrefs {
 
     fun favoritesInitialized(ctx: Context) = sp(ctx).getBoolean("favInit", false)
 
+    fun iconStyle(ctx: Context): String = sp(ctx).getString("iconStyle", IconTheme.DESSIN) ?: IconTheme.DESSIN
+    fun setIconStyle(ctx: Context, v: String) { sp(ctx).edit().putString("iconStyle", v).apply() }
+
     fun hasPin(ctx: Context) = sp(ctx).getString("pin", null) != null
     fun setPin(ctx: Context, pin: String) { sp(ctx).edit().putString("pin", hash(pin)).apply() }
     fun checkPin(ctx: Context, pin: String) = sp(ctx).getString("pin", null) == hash(pin)
@@ -79,7 +82,7 @@ object AppsRepo {
                 val base = try { info.label.toString() } catch (_: Exception) { cn.packageName }
                 val label = if (isClone) "$base 2" else base
                 val cached = synchronized(iconCache) { iconCache[key] }
-                val icon = cached ?: (try { info.getBadgedIcon(0) } catch (_: Exception) { ctx.packageManager.defaultActivityIcon })
+                val icon = cached ?: (try { info.getIcon(0) } catch (_: Exception) { ctx.packageManager.defaultActivityIcon })
                     .also { synchronized(iconCache) { iconCache[key] = it } }
                 out.add(LApp(key, cn.packageName, cn.className, label, icon, if (isClone) user else null, isClone))
             }
