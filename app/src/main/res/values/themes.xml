@@ -11,6 +11,8 @@
     <style name="HomeTheme" parent="android:Theme.Material.Wallpaper.NoTitleBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="android:windowTranslucentStatus">false</item>
         <item name="android:colorAccent">@color/accent</item>
     </style>
 </resources>

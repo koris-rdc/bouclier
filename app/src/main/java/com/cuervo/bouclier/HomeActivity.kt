@@ -129,18 +129,6 @@ class HomeActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(26), dp(30), dp(26), dp(16))
         }
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setOnLongClickListener { askPinThenShowHidden(); true }
-        }
-        logo = ImageView(this).apply { setImageResource(R.drawable.racines_logo) }
-        brand.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
-        brand.addView(label("racines.ia", 17f, Color.WHITE, F.black).apply {
-            setPadding(dp(10), 0, 0, 0)
-            setShadowLayer(dpf(5f), 0f, dpf(1f), Color.argb(110, 0, 0, 0))
-        })
-        homeContent.addView(brand)
 
         clock = label("", 76f, Color.WHITE, F.medium).apply {
             letterSpacing = -0.02f
@@ -157,8 +145,22 @@ class HomeActivity : Activity() {
             setOnClickListener { startActivity(Intent(this@HomeActivity, MainActivity::class.java)) }
             pressEffect()
         }
-        homeContent.addView(shieldChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18) })
         homeContent.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+
+        // Logo racines.ia en bas (appui long = apps cachées)
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(18))
+            setOnLongClickListener { askPinThenShowHidden(); true }
+        }
+        logo = ImageView(this).apply { setImageResource(R.drawable.racines_logo) }
+        brand.addView(logo, LinearLayout.LayoutParams(dp(56), dp(56)))
+        brand.addView(label("racines.ia", 30f, Color.WHITE, F.black).apply {
+            setPadding(dp(14), 0, 0, 0)
+            setShadowLayer(dpf(8f), 0f, dpf(2f), Color.argb(140, 0, 0, 0))
+        })
+        homeContent.addView(brand, LinearLayout.LayoutParams(-1, -2))
 
         dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -290,6 +292,7 @@ class HomeActivity : Activity() {
     private fun goEdgeToEdge() {
         val w = window
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
         w.statusBarColor = Color.TRANSPARENT
         w.navigationBarColor = Color.TRANSPARENT
         if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -413,13 +416,7 @@ class HomeActivity : Activity() {
         val hiddenKeys = LPrefs.hidden(this)
         val favs = LPrefs.favorites(this).filter { !hiddenKeys.contains(it) }
             .mapNotNull { k -> apps.firstOrNull { it.key == k } }
-        if (favs.isEmpty()) {
-            dock.addView(label("Appui long sur une app pour l'ajouter ici", 13f, Color.argb(210, 255, 255, 255), F.regular).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(14), 0, dp(14))
-            }, LinearLayout.LayoutParams(-1, -2))
-            return
-        }
+        if (favs.isEmpty()) return
         val blocked = Prefs.blocked(this)
         for (a in favs) {
             val frame = FrameLayout(this)
