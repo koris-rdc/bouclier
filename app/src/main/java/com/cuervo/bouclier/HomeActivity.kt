@@ -55,7 +55,9 @@ class HomeActivity : Activity() {
     private var drawerOpen = false
 
     private lateinit var homeContent: LinearLayout
-    private lateinit var logo: PetalLogo
+    private lateinit var logo: ImageView
+    private lateinit var drawerCol: LinearLayout
+    private lateinit var pill: LinearLayout
     private lateinit var greeting: TextView
     private lateinit var clock: TextView
     private lateinit var date: TextView
@@ -81,8 +83,11 @@ class HomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        goEdgeToEdge()
         setContentView(buildUi())
-        logo.intro()
+        logo.scaleX = 0.6f; logo.scaleY = 0.6f; logo.alpha = 0f
+        logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(450)
+            .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
         reloadApps()
     }
 
@@ -117,10 +122,7 @@ class HomeActivity : Activity() {
 
     private fun buildUi(): View {
         val root = FrameLayout(this)
-        root.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.argb(120, 0, 0, 0), Color.argb(50, 0, 0, 0), Color.argb(170, 0, 0, 0))
-        )
+        root.setOnApplyWindowInsetsListener { _, insets -> applyInsets(insets); insets }
 
         // ---------- Accueil (style Samsung, sombre) ----------
         homeContent = LinearLayout(this).apply {
@@ -130,11 +132,14 @@ class HomeActivity : Activity() {
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setOnClickListener { logo.intro() }
+            setOnLongClickListener { askPinThenShowHidden(); true }
         }
-        logo = PetalLogo(this)
-        brand.addView(logo, LinearLayout.LayoutParams(dp(22), dp(22)))
-        brand.addView(label("racines.ia", 14f, Color.WHITE, F.black).apply { setPadding(dp(8), 0, 0, 0) })
+        logo = ImageView(this).apply { setImageResource(R.drawable.racines_logo) }
+        brand.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
+        brand.addView(label("racines.ia", 17f, Color.WHITE, F.black).apply {
+            setPadding(dp(10), 0, 0, 0)
+            setShadowLayer(dpf(5f), 0f, dpf(1f), Color.argb(110, 0, 0, 0))
+        })
         homeContent.addView(brand)
 
         clock = label("", 76f, Color.WHITE, F.medium).apply {
@@ -142,20 +147,17 @@ class HomeActivity : Activity() {
             setShadowLayer(dpf(6f), 0f, dpf(1f), Color.argb(90, 0, 0, 0))
             setOnLongClickListener { askPinThenShowHidden(); true }
         }
-        homeContent.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(26) })
         date = label("", 16f, Color.argb(235, 255, 255, 255), F.medium).apply {
             setShadowLayer(dpf(4f), 0f, dpf(1f), Color.argb(90, 0, 0, 0))
         }
-        homeContent.addView(date)
         greeting = label("", 14f, Color.argb(200, 255, 255, 255), F.regular).apply { setPadding(0, dp(2), 0, 0) }
-        homeContent.addView(greeting)
         shieldChip = label("", 13f, Color.WHITE, F.medium).apply {
             setPadding(dp(14), dp(9), dp(16), dp(9))
             compoundDrawablePadding = dp(8)
             setOnClickListener { startActivity(Intent(this@HomeActivity, MainActivity::class.java)) }
             pressEffect()
         }
-        homeContent.addView(shieldChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(16) })
+        homeContent.addView(shieldChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18) })
         homeContent.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
 
         dock = LinearLayout(this).apply {
@@ -192,7 +194,7 @@ class HomeActivity : Activity() {
             isClickable = true
         }
         val drawerFrame = FrameLayout(this)
-        val drawerCol = LinearLayout(this).apply {
+        drawerCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), 0)
         }
@@ -249,7 +251,7 @@ class HomeActivity : Activity() {
         drawerFrame.addView(drawerCol, FrameLayout.LayoutParams(-1, -1))
 
         // Barre de recherche flottante en bas (comme Samsung)
-        val pill = LinearLayout(this).apply {
+        pill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(20), 0, dp(20), 0)
@@ -282,6 +284,54 @@ class HomeActivity : Activity() {
         drawer.addView(drawerFrame, LinearLayout.LayoutParams(-1, -1))
         root.addView(drawer, FrameLayout.LayoutParams(-1, -1))
         return root
+    }
+
+    /** Fond d'écran sur tout l'écran, du haut jusqu'en bas, sans bandes. */
+    private fun goEdgeToEdge() {
+        val w = window
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        w.statusBarColor = Color.TRANSPARENT
+        w.navigationBarColor = Color.TRANSPARENT
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            w.isNavigationBarContrastEnforced = false
+            w.isStatusBarContrastEnforced = false
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            w.attributes = w.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            w.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
+    }
+
+    private fun applyInsets(insets: android.view.WindowInsets) {
+        var top: Int
+        var bottom: Int
+        var ime = 0
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+            top = bars.top
+            bottom = bars.bottom
+            ime = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+        } else {
+            @Suppress("DEPRECATION")
+            top = insets.systemWindowInsetTop
+            @Suppress("DEPRECATION")
+            bottom = insets.systemWindowInsetBottom
+        }
+        homeContent.setPadding(dp(26), top + dp(20), dp(26), bottom + dp(10))
+        drawerCol.setPadding(dp(14), top + dp(6), dp(14), 0)
+        val lp = pill.layoutParams as FrameLayout.LayoutParams
+        lp.bottomMargin = maxOf(bottom, ime) + dp(18)
+        pill.layoutParams = lp
+        grid.setPadding(0, dp(14), 0, bottom + dp(120))
     }
 
     private fun showDrawerMenu(anchor: View) {

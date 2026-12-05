@@ -75,29 +75,56 @@ object IconTheme {
             }
         }
         if (!drawn) {
+            // Rendu en gris dans une image à part, puis on vérifie qu'il se voit bien
+            val tmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val tc = Canvas(tmp)
             val gray = ColorMatrix().apply { setSaturation(0f) }
-            gray.postConcat(
-                ColorMatrix(
-                    floatArrayOf(
-                        1.1f, 0f, 0f, 0f, 14f,
-                        0f, 1.1f, 0f, 0f, 14f,
-                        0f, 0f, 1.1f, 0f, 14f,
-                        0f, 0f, 0f, 1f, 0f
-                    )
-                )
-            )
-            val filter = ColorMatrixColorFilter(gray)
+            val src: Drawable
             if (Build.VERSION.SDK_INT >= 26 && fresh is AdaptiveIconDrawable && fresh.foreground != null) {
-                val fg = fresh.foreground.mutate()
-                fg.setBounds(-ext, -ext, size + ext, size + ext)
-                fg.colorFilter = filter
-                fg.draw(c)
+                src = fresh.foreground.mutate()
+                src.setBounds(-ext, -ext, size + ext, size + ext)
             } else {
                 val inset = (s * 0.16f).toInt()
-                fresh.setBounds(inset, inset, size - inset, size - inset)
-                fresh.colorFilter = filter
-                fresh.draw(c)
+                src = fresh
+                src.setBounds(inset, inset, size - inset, size - inset)
             }
+            src.colorFilter = ColorMatrixColorFilter(gray)
+            src.draw(tc)
+
+            // Luminosité moyenne du dessin : trop sombre = on l'inverse (ex. Amazon)
+            val px = IntArray(size * size)
+            tmp.getPixels(px, 0, size, 0, 0, size, size)
+            var sum = 0.0
+            var wsum = 0.0
+            for (p in px) {
+                val a = (p ushr 24) and 0xFF
+                if (a < 16) continue
+                val lum = (p shr 16) and 0xFF
+                sum += lum * a
+                wsum += a.toDouble()
+            }
+            val avg = if (wsum > 0) sum / wsum else 255.0
+            val finalMatrix = if (avg < 120) {
+                // sombre -> clair
+                ColorMatrix(floatArrayOf(
+                    -1.05f, 0f, 0f, 0f, 255f,
+                    0f, -1.05f, 0f, 0f, 255f,
+                    0f, 0f, -1.05f, 0f, 255f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+            } else {
+                ColorMatrix(floatArrayOf(
+                    1.1f, 0f, 0f, 0f, 14f,
+                    0f, 1.1f, 0f, 0f, 14f,
+                    0f, 0f, 1.1f, 0f, 14f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+            }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(finalMatrix)
+            }
+            c.drawBitmap(tmp, 0f, 0f, paint)
+            tmp.recycle()
         }
         c.restore()
 
