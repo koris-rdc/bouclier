@@ -55,6 +55,7 @@ class HomeActivity : Activity() {
     private var drawerOpen = false
 
     private lateinit var homeContent: LinearLayout
+    private lateinit var logo: PetalLogo
     private lateinit var greeting: TextView
     private lateinit var clock: TextView
     private lateinit var date: TextView
@@ -81,6 +82,7 @@ class HomeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(buildUi())
+        logo.intro()
         reloadApps()
     }
 
@@ -117,7 +119,7 @@ class HomeActivity : Activity() {
         val root = FrameLayout(this)
         root.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.argb(90, 0, 0, 0), Color.argb(40, 0, 0, 0), Color.argb(200, 0, 0, 0))
+            intArrayOf(Color.argb(170, 4, 20, 12), Color.argb(70, 4, 20, 12), Color.argb(230, 4, 20, 12))
         )
 
         // ---------- Accueil ----------
@@ -137,6 +139,22 @@ class HomeActivity : Activity() {
             setOnClickListener { startActivity(Intent(this@HomeActivity, MainActivity::class.java)) }
             pressEffect()
         }
+        // Marque racines.ia
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setOnClickListener { logo.intro() }
+        }
+        logo = PetalLogo(this)
+        brand.addView(logo, LinearLayout.LayoutParams(dp(40), dp(40)))
+        val brandText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        brandText.addView(label("racines.ia", 19f, Color.WHITE, F.black).apply { letterSpacing = 0.01f })
+        brandText.addView(label("Moderniser le système éducatif.", 11f, RC.MUTED, F.regular))
+        brand.addView(brandText)
+        homeContent.addView(brand, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(34) })
         homeContent.addView(greeting)
         homeContent.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
         homeContent.addView(date)
@@ -149,7 +167,7 @@ class HomeActivity : Activity() {
             setPadding(0, dp(8), 0, dp(14))
             setOnClickListener { openDrawer(false) }
             addView(View(this@HomeActivity).apply {
-                background = rounded(Color.argb(170, 255, 255, 255), dpf(99f))
+                background = rounded(RC.YELLOW, dpf(99f))
             }, LinearLayout.LayoutParams(dp(36), dp(4)))
             addView(label("Applications", 12f, Color.argb(200, 255, 255, 255), F.medium).apply {
                 setPadding(0, dp(8), 0, 0)
@@ -162,7 +180,7 @@ class HomeActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(12))
-            background = rounded(Color.argb(150, 20, 26, 24), dpf(30f), Color.argb(40, 255, 255, 255), dp(1))
+            background = rounded(Color.argb(160, 14, 36, 26), dpf(30f), Color.argb(70, 140, 203, 62), dp(1))
         }
         homeContent.addView(dock, LinearLayout.LayoutParams(-1, -2))
         root.addView(homeContent, FrameLayout.LayoutParams(-1, -1))
@@ -179,7 +197,7 @@ class HomeActivity : Activity() {
         // ---------- Menu des applications ----------
         drawer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.argb(245, 11, 15, 14))
+            setBackgroundColor(Color.argb(248, 6, 21, 14))
             setPadding(dp(18), dp(22), dp(18), 0)
             visibility = View.GONE
             isClickable = true
@@ -189,10 +207,10 @@ class HomeActivity : Activity() {
             gravity = Gravity.BOTTOM
         }
         drawerTitle = label("Applications", 26f, C.TEXT, F.black)
-        drawerCount = label("", 13f, C.MUTED, F.regular).apply { setPadding(dp(10), 0, 0, dp(5)) }
+        drawerCount = label("", 13f, RC.MUTED, F.regular).apply { setPadding(dp(10), 0, 0, dp(5)) }
         header.addView(drawerTitle)
         header.addView(drawerCount, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("Fermer", 13f, C.ACCENT, F.medium).apply {
+        header.addView(label("Fermer", 13f, RC.YELLOW, F.medium).apply {
             setPadding(dp(12), dp(8), dp(4), dp(8))
             setOnClickListener { closeDrawer() }
         })
@@ -200,12 +218,12 @@ class HomeActivity : Activity() {
 
         search = EditText(this).apply {
             hint = "Rechercher"
-            setHintTextColor(C.MUTED)
+            setHintTextColor(RC.MUTED)
             setTextColor(C.TEXT)
             textSize = 15f
             typeface = F.regular
             setSingleLine(true)
-            background = rounded(C.SURFACE, dpf(999f), C.STROKE, dp(1))
+            background = rounded(RC.SURFACE, dpf(999f), RC.STROKE, dp(1))
             setPadding(dp(20), 0, dp(20), 0)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -245,7 +263,7 @@ class HomeActivity : Activity() {
         })
         grid.setOnTouchListener { _, e -> closeDetector.onTouchEvent(e); false }
         gridFrame.addView(grid, FrameLayout.LayoutParams(-1, -1))
-        emptyDrawer = label("", 14f, C.MUTED, F.regular).apply {
+        emptyDrawer = label("", 14f, RC.MUTED, F.regular).apply {
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(48), dp(24), 0)
             visibility = View.GONE
@@ -284,12 +302,12 @@ class HomeActivity : Activity() {
         else "Bouclier désactivé"
         val dot = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (on) C.ACCENT else C.MUTED)
+            setColor(if (on) RC.LIME else RC.MUTED)
             setSize(dp(8), dp(8))
         }
         shieldChip.setCompoundDrawablesWithIntrinsicBounds(dot, null, null, null)
-        shieldChip.background = rounded(Color.argb(120, 20, 26, 24), dpf(999f),
-            if (on) Color.argb(120, 61, 220, 151) else Color.argb(50, 255, 255, 255), dp(1))
+        shieldChip.background = rounded(Color.argb(130, 14, 36, 26), dpf(999f),
+            if (on) Color.argb(130, 140, 203, 62) else Color.argb(50, 255, 255, 255), dp(1))
     }
 
     // ================= Données =================
@@ -334,7 +352,7 @@ class HomeActivity : Activity() {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(C.DANGER)
-            setStroke(dp(2), C.BG)
+            setStroke(dp(2), RC.DEEP)
         }
     }
 

@@ -159,3 +159,56 @@ class PowerButton(ctx: Context) : View(ctx) {
         canvas.drawLine(cx, cy - r - context.dpf(3f), cx, cy - context.dpf(1f), glyph)
     }
 }
+
+
+/** Couleurs du hub racines.ia (vert → jaune). */
+object RC {
+    val GREEN = Color.parseColor("#1F9D55")
+    val LIME = Color.parseColor("#8CCB3E")
+    val YELLOW = Color.parseColor("#E6D93A")
+    val DEEP = Color.parseColor("#06150E")
+    val SURFACE = Color.parseColor("#0E241A")
+    val STROKE = Color.parseColor("#1C3A2B")
+    val MUTED = Color.parseColor("#9DB5A8")
+}
+
+/** Logo racines.ia : symbole circulaire de 7 pétales, dégradé vert → jaune. */
+class PetalLogo(ctx: Context) : View(ctx) {
+    private val evaluator = ArgbEvaluator()
+    private val petal = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val core = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val oval = RectF()
+    private var spin = 0f
+
+    fun intro() {
+        ValueAnimator.ofFloat(-60f, 0f).apply {
+            duration = 900
+            interpolator = DecelerateInterpolator(2.5f)
+            addUpdateListener { spin = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = minOf(width, height) / 2f
+        val pw = r * 0.26f
+        for (i in 0 until 7) {
+            val t = i / 6f
+            val c = if (t < 0.5f) evaluator.evaluate(t * 2f, RC.GREEN, RC.LIME) as Int
+            else evaluator.evaluate((t - 0.5f) * 2f, RC.LIME, RC.YELLOW) as Int
+            petal.color = c
+            petal.alpha = 235
+            canvas.save()
+            canvas.rotate(spin + i * (360f / 7f), cx, cy)
+            oval.set(cx - pw, cy - r, cx + pw, cy - r * 0.12f)
+            canvas.drawOval(oval, petal)
+            canvas.restore()
+        }
+        core.color = RC.DEEP
+        canvas.drawCircle(cx, cy, r * 0.2f, core)
+        core.color = RC.YELLOW
+        canvas.drawCircle(cx, cy, r * 0.09f, core)
+    }
+}

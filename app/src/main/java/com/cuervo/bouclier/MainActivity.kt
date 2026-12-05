@@ -382,7 +382,7 @@ class MainActivity : Activity() {
     }
 
     private fun openHomeSettings() {
-        toast("Choisis « Bouclier Accueil » comme écran d'accueil")
+        toast("Choisis « racines.ia Hub » comme écran d'accueil")
         try {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
         } catch (_: Exception) {
