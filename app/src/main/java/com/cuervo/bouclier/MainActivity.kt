@@ -54,6 +54,9 @@ class MainActivity : Activity() {
     private lateinit var statusCard: LinearLayout
     private lateinit var statusTitle: TextView
     private lateinit var statusDetail: TextView
+    private lateinit var silenceCard: LinearLayout
+    private lateinit var silenceTitle: TextView
+    private lateinit var silenceDetail: TextView
     private lateinit var chipAll: TextView
     private lateinit var chipBlocked: TextView
     private lateinit var chipSystem: TextView
@@ -123,6 +126,20 @@ class MainActivity : Activity() {
         power = PowerButton(this)
         statusCard.addView(power)
         col.addView(statusCard, LinearLayout.LayoutParams(-1, -2))
+
+        // Silence total (appels et notifications des apps coupées)
+        silenceCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(14), dp(20), dp(14))
+            isClickable = true
+            setOnClickListener { onSilenceTapped() }
+            pressEffect()
+        }
+        silenceTitle = text("", 15f, C.TEXT, F.medium)
+        silenceDetail = text("", 12.5f, C.MUTED, F.regular).apply { setPadding(0, dp(3), 0, 0) }
+        silenceCard.addView(silenceTitle)
+        silenceCard.addView(silenceDetail)
+        col.addView(silenceCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
         // Recherche
         val search = EditText(this).apply {
@@ -253,6 +270,25 @@ class MainActivity : Activity() {
         }
         statusCard.background = if (on) rounded(C.SURFACE, dpf(24f), withAlpha(C.ACCENT, 110), dp(1))
         else rounded(C.SURFACE, dpf(24f), C.STROKE, dp(1))
+        val listener = SilenceService.isEnabled(this)
+        val dnd = SilenceService.hasDndAccess(this)
+        when {
+            !listener -> {
+                silenceTitle.text = "Silence total : à activer"
+                silenceDetail.text = "Empêche les appels et notifications des apps coupées de sonner. Touche pour autoriser."
+                silenceCard.background = rounded(C.DANGER_SOFT, dpf(20f), withAlpha(C.DANGER, 90), dp(1))
+            }
+            !dnd -> {
+                silenceTitle.text = "Silence total : dernière étape"
+                silenceDetail.text = "Autorise « Ne pas déranger » pour couper aussi la sonnerie des appels."
+                silenceCard.background = rounded(C.SURFACE, dpf(20f), withAlpha(C.ACCENT, 110), dp(1))
+            }
+            else -> {
+                silenceTitle.text = "Silence total : actif"
+                silenceDetail.text = "Aucun appel ni message des apps coupées ne sonnera."
+                silenceCard.background = rounded(C.SURFACE, dpf(20f), C.STROKE, dp(1))
+            }
+        }
         chipAll.text = "Toutes · ${all.count { visible(it) }}"
         chipBlocked.text = "Coupées · $n"
         styleChip(chipAll, !onlyBlocked)
@@ -378,6 +414,22 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
         } catch (_: Exception) {
             try { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Exception) {}
+        }
+    }
+
+    private fun onSilenceTapped() {
+        try {
+            if (!SilenceService.isEnabled(this)) {
+                toast("Active « Bouclier » dans la liste")
+                startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+            } else if (!SilenceService.hasDndAccess(this)) {
+                toast("Active « Bouclier » dans la liste")
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            } else {
+                toast("Le silence total est déjà actif")
+            }
+        } catch (_: Exception) {
+            toast("Impossible d'ouvrir le réglage")
         }
     }
 
