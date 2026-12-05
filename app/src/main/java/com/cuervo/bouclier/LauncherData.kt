@@ -11,7 +11,9 @@ data class LApp(
     val pkg: String,
     val cls: String,
     val label: String,
-    val icon: Drawable
+    val icon: Drawable,
+    val user: android.os.UserHandle? = null,
+    val clone: Boolean = false
 ) {
     fun component() = ComponentName(pkg, cls)
 }
@@ -55,6 +57,38 @@ object AppsRepo {
     private val iconCache = HashMap<String, Drawable>()
 
     fun load(ctx: Context): List<LApp> {
+        val out = try { loadAllProfiles(ctx) } catch (_: Exception) { null }
+        return if (out != null && out.isNotEmpty()) out else loadMainOnly(ctx)
+    }
+
+    /** Toutes les apps, y compris celles de la Messagerie double (WhatsApp 2, etc.). */
+    private fun loadAllProfiles(ctx: Context): List<LApp> {
+        val la = ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as android.content.pm.LauncherApps
+        val um = ctx.getSystemService(Context.USER_SERVICE) as android.os.UserManager
+        val me = android.os.Process.myUserHandle()
+        val out = ArrayList<LApp>()
+        val seen = HashSet<String>()
+        for (user in um.userProfiles) {
+            val isClone = user != me
+            val serial = um.getSerialNumberForUser(user)
+            val list = try { la.getActivityList(null, user) } catch (_: Exception) { emptyList() }
+            for (info in list) {
+                val cn = info.componentName
+                val key = if (isClone) cn.flattenToString() + "#" + serial else cn.flattenToString()
+                if (!seen.add(key)) continue
+                val base = try { info.label.toString() } catch (_: Exception) { cn.packageName }
+                val label = if (isClone) "$base 2" else base
+                val cached = synchronized(iconCache) { iconCache[key] }
+                val icon = cached ?: (try { info.getBadgedIcon(0) } catch (_: Exception) { ctx.packageManager.defaultActivityIcon })
+                    .also { synchronized(iconCache) { iconCache[key] = it } }
+                out.add(LApp(key, cn.packageName, cn.className, label, icon, if (isClone) user else null, isClone))
+            }
+        }
+        out.sortBy { it.label.lowercase() }
+        return out
+    }
+
+    private fun loadMainOnly(ctx: Context): List<LApp> {
         val pm = ctx.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         @Suppress("DEPRECATION")
@@ -89,12 +123,12 @@ object AppsRepo {
         }
         resolve(Intent(Intent.ACTION_DIAL))
         resolve(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")))
-        if (apps.any { it.pkg == "com.whatsapp" }) pkgs.add("com.whatsapp")
+        if (apps.any { it.pkg == "com.whatsapp" && !it.clone }) pkgs.add("com.whatsapp")
         resolve(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com")))
         resolve(Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE))
         val keys = ArrayList<String>()
         for (p in pkgs) {
-            val a = apps.firstOrNull { it.pkg == p } ?: continue
+            val a = apps.firstOrNull { it.pkg == p && !it.clone } ?: continue
             if (!keys.contains(a.key)) keys.add(a.key)
             if (keys.size == 5) break
         }

@@ -415,6 +415,15 @@ class HomeActivity : Activity() {
     }
 
     private fun launch(a: LApp) {
+        if (a.user != null) {
+            try {
+                val la = getSystemService(LAUNCHER_APPS_SERVICE) as android.content.pm.LauncherApps
+                la.startMainActivity(a.component(), a.user, null, null)
+            } catch (_: Exception) {
+                toast("Impossible d'ouvrir ${a.label}")
+            }
+            return
+        }
         try {
             val i = Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
@@ -444,7 +453,12 @@ class HomeActivity : Activity() {
                 1 -> toggleFavorite(a, isFav)
                 2 -> if (isHidden) unhide(a) else hide(a)
                 3 -> toggleInternet(a, isBlocked)
-                4 -> openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.pkg)))
+                4 -> if (a.user != null) {
+                    try {
+                        val la = getSystemService(LAUNCHER_APPS_SERVICE) as android.content.pm.LauncherApps
+                        la.startAppDetailsActivity(a.component(), a.user, null, null)
+                    } catch (_: Exception) { toast("Action impossible") }
+                } else openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.pkg)))
                 5 -> openSettings(Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.pkg)))
             }
             true
