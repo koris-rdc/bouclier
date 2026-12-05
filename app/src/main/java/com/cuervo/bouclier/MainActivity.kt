@@ -190,13 +190,22 @@ class MainActivity : Activity() {
         listFrame.addView(empty, FrameLayout.LayoutParams(-1, -2))
         col.addView(listFrame, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        // Lien "toujours actif"
-        val always = text("Rendre le bouclier permanent  ›", 13f, C.ACCENT, F.medium).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, dp(18))
-            setOnClickListener { openVpnSettings() }
+        // Liens bas de page
+        val links = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(12), 0, dp(16))
         }
-        col.addView(always, LinearLayout.LayoutParams(-1, -2))
+        links.addView(text("VPN permanent  ›", 13f, C.ACCENT, F.medium).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, dp(6))
+            setOnClickListener { openVpnSettings() }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        links.addView(text("Écran d'accueil  ›", 13f, C.ACCENT, F.medium).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, dp(6))
+            setOnClickListener { openHomeSettings() }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        col.addView(links, LinearLayout.LayoutParams(-1, -2))
         return root
     }
 
@@ -369,6 +378,15 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
         } catch (_: Exception) {
             try { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Exception) {}
+        }
+    }
+
+    private fun openHomeSettings() {
+        toast("Choisis « Bouclier Accueil » comme écran d'accueil")
+        try {
+            startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        } catch (_: Exception) {
+            try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
         }
     }
 
