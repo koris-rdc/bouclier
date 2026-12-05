@@ -337,12 +337,12 @@ class HomeActivity : Activity() {
     private fun showDrawerMenu(anchor: View) {
         val style = LPrefs.iconStyle(this)
         val m = PopupMenu(this, anchor)
-        m.menu.add(0, 1, 0, if (hiddenMode) "Toutes les applications" else "Apps cachées")
+        if (hiddenMode) m.menu.add(0, 1, 0, "Toutes les applications")
         m.menu.add(0, 2, 1, if (style == IconTheme.DESSIN) "Icônes en couleur" else "Icônes en dessin")
         m.menu.add(0, 3, 2, "Bouclier (internet)")
         m.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                1 -> if (hiddenMode) openDrawer(false) else askPinThenShowHidden()
+                1 -> openDrawer(false)
                 2 -> {
                     LPrefs.setIconStyle(this, if (style == IconTheme.DESSIN) IconTheme.COULEUR else IconTheme.DESSIN)
                     IconTheme.clear()
@@ -410,7 +410,9 @@ class HomeActivity : Activity() {
 
     private fun buildDock() {
         dock.removeAllViews()
-        val favs = LPrefs.favorites(this).mapNotNull { k -> apps.firstOrNull { it.key == k } }
+        val hiddenKeys = LPrefs.hidden(this)
+        val favs = LPrefs.favorites(this).filter { !hiddenKeys.contains(it) }
+            .mapNotNull { k -> apps.firstOrNull { it.key == k } }
         if (favs.isEmpty()) {
             dock.addView(label("Appui long sur une app pour l'ajouter ici", 13f, Color.argb(210, 255, 255, 255), F.regular).apply {
                 gravity = Gravity.CENTER

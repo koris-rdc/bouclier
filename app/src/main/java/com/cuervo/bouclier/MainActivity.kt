@@ -141,6 +141,21 @@ class MainActivity : Activity() {
         silenceCard.addView(silenceDetail)
         col.addView(silenceCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
+        // Apps cachées (protégées par code)
+        val hiddenCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(14), dp(20), dp(14))
+            background = rounded(C.SURFACE, dpf(20f), C.STROKE, dp(1))
+            isClickable = true
+            setOnClickListener { PinUi.ask(this@MainActivity) { pickHiddenApps() } }
+            pressEffect()
+        }
+        hiddenCard.addView(text("Apps cachées", 15f, C.TEXT, F.medium))
+        hiddenCard.addView(text("Choisis les apps à retirer de l'écran d'accueil. Protégé par ton code.", 12.5f, C.MUTED, F.regular).apply {
+            setPadding(0, dp(3), 0, 0)
+        })
+        col.addView(hiddenCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+
         // Recherche
         val search = EditText(this).apply {
             hint = "Rechercher une application"
@@ -415,6 +430,28 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             try { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Exception) {}
         }
+    }
+
+    private fun pickHiddenApps() {
+        toast("Chargement des applications…")
+        Thread {
+            val list = AppsRepo.load(this).filter { it.pkg != packageName }
+            main.post {
+                val hidden = LPrefs.hidden(this)
+                val labels = list.map { it.label }.toTypedArray()
+                val checked = BooleanArray(list.size) { hidden.contains(list[it].key) }
+                android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Coche les apps à cacher")
+                    .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
+                    .setPositiveButton("Enregistrer") { _, _ ->
+                        list.forEachIndexed { i, a -> LPrefs.setHidden(this, a.key, checked[i]) }
+                        val n = checked.count { it }
+                        toast(if (n == 0) "Aucune app cachée" else "$n app${pl(n)} cachée${pl(n)}")
+                    }
+                    .setNegativeButton("Annuler", null)
+                    .show()
+            }
+        }.start()
     }
 
     private fun onSilenceTapped() {
