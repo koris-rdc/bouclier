@@ -11,8 +11,8 @@ android {
         applicationId = "com.cuervo.bouclier"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "3.4"
+        versionCode = 10
+        versionName = "4.0"
     }
 
     signingConfigs {

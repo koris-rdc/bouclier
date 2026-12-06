@@ -47,6 +47,10 @@ import kotlin.math.abs
 /** Écran d'accueil Bouclier : horloge, favoris, menu d'apps avec apps cachées par code. */
 class HomeActivity : Activity() {
 
+    companion object {
+        private const val REQ_BG = 77
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private var apps: List<LApp> = emptyList()
     private var drawerItems: List<LApp> = emptyList()
@@ -56,6 +60,7 @@ class HomeActivity : Activity() {
 
     private lateinit var homeContent: LinearLayout
     private lateinit var logo: ImageView
+    private lateinit var bg: ImageView
     private lateinit var drawerCol: LinearLayout
     private lateinit var pill: LinearLayout
     private lateinit var greeting: TextView
@@ -88,6 +93,7 @@ class HomeActivity : Activity() {
         logo.scaleX = 0.6f; logo.scaleY = 0.6f; logo.alpha = 0f
         logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(450)
             .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+        updateBackground()
         reloadApps()
     }
 
@@ -123,6 +129,11 @@ class HomeActivity : Activity() {
     private fun buildUi(): View {
         val root = FrameLayout(this)
         root.setOnApplyWindowInsetsListener { _, insets -> applyInsets(insets); insets }
+        bg = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        root.addView(bg, FrameLayout.LayoutParams(-1, -1))
 
         // ---------- Accueil (style Samsung, sombre) ----------
         homeContent = LinearLayout(this).apply {
@@ -288,6 +299,103 @@ class HomeActivity : Activity() {
         return root
     }
 
+    // ================= Fond d'écran (noir et blanc en mode dessin) =================
+
+    private fun bgFile() = java.io.File(filesDir, "fond.jpg")
+
+    private fun updateBackground() {
+        var d: android.graphics.drawable.Drawable? = null
+        val f = bgFile()
+        if (f.exists()) {
+            try {
+                val opts = android.graphics.BitmapFactory.Options()
+                val b = android.graphics.BitmapFactory.decodeFile(f.absolutePath, opts)
+                if (b != null) d = android.graphics.drawable.BitmapDrawable(resources, b)
+            } catch (_: Throwable) {
+            }
+        }
+        if (d == null) {
+            // Fond du téléphone, si Android nous laisse le lire
+            d = try { android.app.WallpaperManager.getInstance(this).drawable } catch (_: Throwable) { null }
+        }
+        if (d == null) {
+            bg.visibility = View.GONE
+            return
+        }
+        bg.setImageDrawable(d)
+        if (LPrefs.iconStyle(this) == IconTheme.DESSIN) {
+            val cm = android.graphics.ColorMatrix().apply { setSaturation(0f) }
+            cm.postConcat(android.graphics.ColorMatrix(floatArrayOf(
+                0.85f, 0f, 0f, 0f, 0f,
+                0f, 0.85f, 0f, 0f, 0f,
+                0f, 0f, 0.85f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )))
+            bg.colorFilter = android.graphics.ColorMatrixColorFilter(cm)
+        } else {
+            bg.clearColorFilter()
+        }
+        bg.visibility = View.VISIBLE
+    }
+
+    private fun pickBackground() {
+        try {
+            val i = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+            startActivityForResult(Intent.createChooser(i, "Choisis ta photo de fond"), REQ_BG)
+        } catch (_: Exception) {
+            toast("Impossible d'ouvrir la galerie")
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_BG || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        toast("Préparation du fond…")
+        Thread {
+            val ok = saveBackground(uri)
+            main.post {
+                if (ok) updateBackground() else toast("Photo impossible à utiliser")
+            }
+        }.start()
+    }
+
+    /** Copie la photo, réduite à la taille de l'écran et remise à l'endroit. */
+    private fun saveBackground(uri: Uri): Boolean {
+        return try {
+            val dm = resources.displayMetrics
+            val target = maxOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1280)
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2
+            val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+            var bmp = contentResolver.openInputStream(uri)?.use {
+                android.graphics.BitmapFactory.decodeStream(it, null, opts)
+            } ?: return false
+            val rotation = try {
+                contentResolver.openInputStream(uri)?.use {
+                    when (android.media.ExifInterface(it).getAttributeInt(
+                        android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
+                        android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                        android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                        else -> 0f
+                    }
+                } ?: 0f
+            } catch (_: Throwable) { 0f }
+            if (rotation != 0f) {
+                val m = android.graphics.Matrix().apply { postRotate(rotation) }
+                bmp = android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+            }
+            java.io.FileOutputStream(bgFile()).use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     /** Fond d'écran sur tout l'écran, du haut jusqu'en bas, sans bandes. */
     private fun goEdgeToEdge() {
         val w = window
@@ -342,17 +450,20 @@ class HomeActivity : Activity() {
         val m = PopupMenu(this, anchor)
         if (hiddenMode) m.menu.add(0, 1, 0, "Toutes les applications")
         m.menu.add(0, 2, 1, if (style == IconTheme.DESSIN) "Icônes en couleur" else "Icônes en dessin")
-        m.menu.add(0, 3, 2, "Bouclier (internet)")
+        m.menu.add(0, 4, 2, "Fond d'écran : choisir une photo")
+        if (bgFile().exists()) m.menu.add(0, 5, 3, "Fond d'écran : celui du téléphone")
         m.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> openDrawer(false)
                 2 -> {
                     LPrefs.setIconStyle(this, if (style == IconTheme.DESSIN) IconTheme.COULEUR else IconTheme.DESSIN)
                     IconTheme.clear()
+                    updateBackground()
                     buildDock()
                     adapter.notifyDataSetChanged()
                 }
-                3 -> startActivity(Intent(this, MainActivity::class.java))
+                4 -> pickBackground()
+                5 -> { bgFile().delete(); updateBackground() }
             }
             true
         }
@@ -531,14 +642,12 @@ class HomeActivity : Activity() {
         val m = PopupMenu(this, anchor)
         m.menu.add(0, 1, 0, if (isFav) "Retirer des favoris" else "Ajouter aux favoris")
         m.menu.add(0, 2, 1, if (isHidden) "Ne plus cacher" else "Cacher l'application")
-        m.menu.add(0, 3, 2, if (isBlocked) "Rétablir internet" else "Couper internet")
         m.menu.add(0, 4, 3, "Infos de l'application")
         m.menu.add(0, 5, 4, "Désinstaller")
         m.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> toggleFavorite(a, isFav)
                 2 -> if (isHidden) unhide(a) else hide(a)
-                3 -> toggleInternet(a, isBlocked)
                 4 -> if (a.user != null) {
                     try {
                         val la = getSystemService(LAUNCHER_APPS_SERVICE) as android.content.pm.LauncherApps

@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     private lateinit var loading: LinearLayout
     private lateinit var empty: TextView
     private val adapter = AppsAdapter()
+    private lateinit var lock: LockScreen
+    private var skipNextLock = false
 
     private val listener: () -> Unit = { refreshStatus(true) }
 
@@ -147,7 +149,7 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(14), dp(20), dp(14))
             background = rounded(C.SURFACE, dpf(20f), C.STROKE, dp(1))
             isClickable = true
-            setOnClickListener { PinUi.ask(this@MainActivity) { pickHiddenApps() } }
+            setOnClickListener { pickHiddenApps() }
             pressEffect()
         }
         hiddenCard.addView(text("Apps cachées", 15f, C.TEXT, F.medium))
@@ -238,7 +240,20 @@ class MainActivity : Activity() {
             setOnClickListener { openHomeSettings() }
         }, LinearLayout.LayoutParams(0, -2, 1f))
         col.addView(links, LinearLayout.LayoutParams(-1, -2))
+        lock = LockScreen(this) { }
+        root.addView(lock.view, FrameLayout.LayoutParams(-1, -1))
+        lock.show()
         return root
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (skipNextLock) skipNextLock = false else if (::lock.isInitialized && !lock.isShowing) lock.show()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (::lock.isInitialized && lock.isShowing) finish() else super.onBackPressed()
     }
 
     private fun cascade(): LayoutAnimationController {
@@ -400,6 +415,7 @@ class MainActivity : Activity() {
         if (consent != null) {
             toast("Accepte la demande pour que le bouclier puisse couper internet")
             try {
+                skipNextLock = true
                 startActivityForResult(consent, REQ_VPN)
             } catch (_: Exception) {
                 toast("Impossible d'ouvrir l'autorisation VPN")
@@ -424,6 +440,7 @@ class MainActivity : Activity() {
     }
 
     private fun openVpnSettings() {
+        skipNextLock = true
         toast("Choisis « Bouclier » puis active « VPN permanent »")
         try {
             startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
@@ -458,9 +475,11 @@ class MainActivity : Activity() {
         try {
             if (!SilenceService.isEnabled(this)) {
                 toast("Active « Bouclier » dans la liste")
+                skipNextLock = true
                 startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
             } else if (!SilenceService.hasDndAccess(this)) {
                 toast("Active « Bouclier » dans la liste")
+                skipNextLock = true
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             } else {
                 toast("Le silence total est déjà actif")
@@ -471,6 +490,7 @@ class MainActivity : Activity() {
     }
 
     private fun openHomeSettings() {
+        skipNextLock = true
         toast("Choisis « racines.ia Hub » comme écran d'accueil")
         try {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
