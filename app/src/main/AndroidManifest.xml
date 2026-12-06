@@ -31,6 +31,7 @@
             android:name=".HomeActivity"
             android:exported="true"
             android:label="racines.ia Hub"
+            android:taskAffinity="com.cuervo.bouclier.accueil"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
             android:clearTaskOnLaunch="true"

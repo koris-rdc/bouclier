@@ -497,6 +497,10 @@ class HomeActivity : Activity() {
     }
 
     private fun launch(a: LApp) {
+        if (a.user == null && a.pkg == packageName) {
+            startActivity(Intent(this, MainActivity::class.java))
+            return
+        }
         if (a.user != null) {
             try {
                 val la = getSystemService(LAUNCHER_APPS_SERVICE) as android.content.pm.LauncherApps
