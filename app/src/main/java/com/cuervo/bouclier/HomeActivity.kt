@@ -119,6 +119,50 @@ class HomeActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Java")
+    // ===== Geste : glisser vers le haut n'importe où, même lentement, même depuis les favoris =====
+    private var downX = 0f
+    private var downY = 0f
+    private var gestureDone = false
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.rawX; downY = ev.rawY; gestureDone = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!gestureDone) {
+                    val dx = ev.rawX - downX
+                    val dy = ev.rawY - downY
+                    val vertical = abs(dy) > abs(dx) * 1.3f
+                    if (!drawerOpen && vertical && dy < -dpf(60f)) {
+                        gestureDone = true
+                        cancelChildren(ev)
+                        openDrawer(false)
+                        return true
+                    }
+                    if (drawerOpen && vertical && dy > dpf(110f) && !grid.canScrollVertically(-1)) {
+                        gestureDone = true
+                        cancelChildren(ev)
+                        closeDrawer()
+                        return true
+                    }
+                }
+                if (gestureDone) return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (gestureDone) { gestureDone = false; return true }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun cancelChildren(ev: MotionEvent) {
+        val c = MotionEvent.obtain(ev)
+        c.action = MotionEvent.ACTION_CANCEL
+        super.dispatchTouchEvent(c)
+        c.recycle()
+    }
+
     override fun onBackPressed() {
         if (drawerOpen) closeDrawer()
         // Sur l'écran d'accueil, le bouton retour ne fait rien.
@@ -198,6 +242,7 @@ class HomeActivity : Activity() {
             }
         })
         homeContent.setOnTouchListener { _, e -> detector.onTouchEvent(e); true }
+        if (false) detector.hashCode()
 
         // ---------- Menu des applications (comme Samsung) ----------
         drawer = LinearLayout(this).apply {
@@ -511,6 +556,10 @@ class HomeActivity : Activity() {
     private fun reloadApps() {
         Thread {
             val list = AppsRepo.load(this)
+            // Prépare les icônes à l'avance : le menu s'ouvre sans attendre
+            for (a in list) {
+                try { IconTheme.get(this, a, dp(60)) } catch (_: Throwable) {}
+            }
             main.post {
                 apps = list
                 if (!LPrefs.favoritesInitialized(this)) {
@@ -552,6 +601,7 @@ class HomeActivity : Activity() {
     // ================= Menu des apps =================
 
     private fun openDrawer(hidden: Boolean) {
+        if (drawerOpen && hiddenMode == hidden) return
         hiddenMode = hidden
         drawerOpen = true
         search.setText("")
