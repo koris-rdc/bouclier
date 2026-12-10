@@ -448,6 +448,9 @@ class HomeActivity : Activity() {
         w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
         w.statusBarColor = Color.TRANSPARENT
         w.navigationBarColor = Color.TRANSPARENT
+        // Dessine sous la barre des 3 boutons : plus de bande noire
+        w.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        if (android.os.Build.VERSION.SDK_INT >= 28) w.navigationBarDividerColor = Color.TRANSPARENT
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             w.isNavigationBarContrastEnforced = false
             w.isStatusBarContrastEnforced = false
@@ -467,6 +470,11 @@ class HomeActivity : Activity() {
         }
     }
 
+    private fun sysDimen(name: String): Int {
+        val id = resources.getIdentifier(name, "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else 0
+    }
+
     private fun applyInsets(insets: android.view.WindowInsets) {
         var top: Int
         var bottom: Int
@@ -482,6 +490,8 @@ class HomeActivity : Activity() {
             @Suppress("DEPRECATION")
             bottom = insets.systemWindowInsetBottom
         }
+        if (top == 0) top = sysDimen("status_bar_height")
+        if (bottom == 0) bottom = sysDimen("navigation_bar_height")
         homeContent.setPadding(dp(26), top + dp(20), dp(26), bottom + dp(10))
         drawerCol.setPadding(dp(14), top + dp(6), dp(14), 0)
         val lp = pill.layoutParams as FrameLayout.LayoutParams
