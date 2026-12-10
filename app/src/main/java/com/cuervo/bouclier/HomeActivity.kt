@@ -178,6 +178,9 @@ class HomeActivity : Activity() {
             visibility = View.GONE
         }
         root.addView(bg, FrameLayout.LayoutParams(-1, -1))
+        // Léger voile sombre sur tous les fonds d'écran
+        root.addView(View(this).apply { setBackgroundColor(Color.argb(77, 0, 0, 0)) },
+            FrameLayout.LayoutParams(-1, -1))
 
         // ---------- Accueil (style Samsung, sombre) ----------
         homeContent = LinearLayout(this).apply {
@@ -210,9 +213,9 @@ class HomeActivity : Activity() {
             setOnLongClickListener { askPinThenShowHidden(); true }
         }
         logo = ImageView(this).apply { setImageResource(R.drawable.racines_logo) }
-        brand.addView(logo, LinearLayout.LayoutParams(dp(56), dp(56)))
-        brand.addView(label("racines.ia", 30f, Color.WHITE, F.black).apply {
-            setPadding(dp(14), 0, 0, 0)
+        brand.addView(logo, LinearLayout.LayoutParams(dp(26), dp(26)))
+        brand.addView(label("racines.ia", 14f, Color.WHITE, F.black).apply {
+            setPadding(dp(8), 0, 0, 0)
             setShadowLayer(dpf(8f), 0f, dpf(2f), Color.argb(140, 0, 0, 0))
         })
         homeContent.addView(brand, LinearLayout.LayoutParams(-1, -2))
