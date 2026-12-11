@@ -48,11 +48,14 @@ import kotlin.math.abs
 class HomeActivity : Activity() {
 
     companion object {
+        /** Garde la liste en mémoire : le menu s'ouvre plein, même juste après le retour à l'accueil. */
+        @Volatile var cachedApps: List<LApp> = emptyList()
         private const val REQ_BG = 77
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var apps: List<LApp> = emptyList()
+    private var apps: List<LApp> = cachedApps
+    private var loading = false
     private var drawerItems: List<LApp> = emptyList()
     private var hiddenMode = false
     private var query = ""
@@ -567,19 +570,29 @@ class HomeActivity : Activity() {
     // ================= Données =================
 
     private fun reloadApps() {
+        if (loading) return
+        loading = true
         Thread {
-            val list = AppsRepo.load(this)
-            // Prépare les icônes à l'avance : le menu s'ouvre sans attendre
-            for (a in list) {
-                try { IconTheme.get(this, a, dp(60)) } catch (_: Throwable) {}
-            }
+            val list = try { AppsRepo.load(this) } catch (_: Throwable) { emptyList() }
+            // 1) La liste s'affiche tout de suite
             main.post {
-                apps = list
+                if (list.isNotEmpty()) {
+                    apps = list
+                    cachedApps = list
+                }
                 if (!LPrefs.favoritesInitialized(this)) {
                     LPrefs.setFavorites(this, AppsRepo.defaultFavorites(this, list))
                 }
                 buildDock()
                 if (drawerOpen) refreshDrawer(false)
+            }
+            // 2) Les icônes en dessin se préparent ensuite, sans bloquer
+            for (a in list) {
+                try { IconTheme.get(this, a, dp(60)) } catch (_: Throwable) {}
+            }
+            main.post {
+                loading = false
+                if (drawerOpen) adapter.notifyDataSetChanged()
             }
         }.start()
     }
@@ -658,7 +671,10 @@ class HomeActivity : Activity() {
         adapter.notifyDataSetChanged()
         if (animate) grid.scheduleLayoutAnimation()
         drawerCount.text = if (hiddenMode) "${drawerItems.size}" else ""
-        if (drawerItems.isEmpty() && apps.isNotEmpty()) {
+        if (apps.isEmpty()) {
+            emptyDrawer.text = "Chargement des applications…"
+            emptyDrawer.visibility = View.VISIBLE
+        } else if (drawerItems.isEmpty()) {
             emptyDrawer.text = when {
                 q.isNotEmpty() -> "Aucune app ne correspond à « $query »"
                 hiddenMode -> "Aucune app cachée.\nFais un appui long sur une app puis « Cacher l'application »."
